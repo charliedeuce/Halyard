@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Halyard flag game</title>
+<meta name="claude:search" content="A geography guessing game for learning world flags and capital cities. You see a flag or a capital, pick the country on a world map or by name, and get six guesses with distance and direction clues. It has a daily puzzle, endless practice, a ten-question drill and an atlas of 197 flags with notes. Progress follows a signed-in viewer between devices. Bright sky, a waving flag on a pole and a sea-blue map. It can be installed to a home screen and played offline. Similar to Farflung, Worldle, Flagle and Globle.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#8fd3f4"><meta name="apple-mobile-web-app-title" content="Halyard"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#8fd3f4,#0c2238);--sky2:light-dark(#d8f1fb,#1d4668);--sea:light-dark(#4aa8d8,#123a5a);--land:light-dark(#fff4d6,#5d7c92);--other:light-dark(#d9e2d2,#3b5669);--line:light-dark(#2d7ca8,#0c2238);--ink:light-dark(#0f2747,#eaf5fc);--soft:light-dark(#3d5674,#b3cbdc);--card:light-dark(#fff,#17334d);--well:light-dark(#e6f4fb,#0f283e);--red:light-dark(#c8232c,#e5484d);--ok:light-dark(#157a43,#1f9a58);
+--h0:#5a3791;--h1:#2456b5;--h2:#f5c431;--h3:#f08024;--h4:#d42a2f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.1;font-weight:800;text-wrap:balance}h2{font-size:clamp(26px,3.4vw,38px)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:8px 16px;background:var(--card);font-weight:600}
+button:disabled{opacity:.5;cursor:default}.go{background:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input,select{font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;width:100%}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}.card{background:var(--card);border-radius:16px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.small{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding-block:14px}
+h1{font-size:30px;margin-right:auto}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px}.seg button{background:none;padding:6px 14px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+@media(max-width:560px){h1{width:auto;flex:1;font-size:26px}.seg{flex:1 1 100%}.seg button{flex:1;padding-inline:6px}}
+</style>
+<header><div class="wrap"><h1>Halyard</h1>
+<button id="inst" hidden style="background:var(--ink);color:var(--card)">Install</button>
+<div class="seg" id="deck" role="group" aria-label="Deck"><button data-v="flags">Flags</button><button data-v="caps">Capitals</button></div>
+<div class="seg" id="mode" role="group" aria-label="Mode"><button data-v="daily">Daily</button><button data-v="prac">Practice</button><button data-v="drill">Quick drill</button></div>
+</div></header>
+<style>
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start;padding-bottom:40px}
+main>div{display:grid;gap:14px}
+#stage{position:relative;height:clamp(250px,36vw,400px);border-radius:16px;overflow:hidden;background:linear-gradient(var(--sea),var(--sky2) 78%)}
+#stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.pole{position:absolute;left:11%;top:17%;bottom:0;width:9px;border-radius:5px 5px 0 0;background:linear-gradient(90deg,#fff,#b9c6d0 55%,#73848f)}
+.pole::before{content:"";position:absolute;left:-5px;top:-15px;width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe89a,#d99a12)}
+#fly{position:absolute;left:calc(11% + 9px);top:20%;height:57%;aspect-ratio:4/3;max-width:78%;display:flex;filter:none}
+#fly i{flex:1;margin-right:-.6px;background-size:calc(var(--w)*1px) 100%;animation:wave 2.6s ease-in-out infinite}
+#fly::after{content:"";position:absolute;inset:0;pointer-events:none}
+#fly.up{animation:hoist .8s cubic-bezier(.2,.8,.3,1)}
+@keyframes wave{0%,100%{transform:translateY(calc(var(--a)*-1px))}50%{transform:translateY(calc(var(--a)*1px))}}
+@keyframes hoist{from{transform:translateY(75%)}to{transform:none}}
+#sign{position:absolute;left:5%;right:5%;top:30%;background:#0e6b3d;color:#fff;border:4px solid #fff;outline:3px solid #0e6b3d;border-radius:12px;padding:16px 14px;text-align:center;font-weight:800;font-size:clamp(24px,3.3vw,40px);line-height:1.15}
+#sign small{display:block;font-size:15px;font-weight:400;margin-top:4px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:14px}main>div{display:contents}#stage,#result{order:0}#ask,#mapbox{order:1}#acts{order:2}#hints,#log{order:3}#stage{height:min(62vw,330px)}}
+</style>
+<main class="wrap" id="play">
+<div>
+<div id="stage"><svg viewBox="0 0 500 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<g fill="#fff" opacity=".75"><path d="M300 150q4-24 30-22 12-26 42-16 26-8 34 16 26 0 24 22z"/><path d="M40 215q4-16 22-15 9-18 30-10 18-4 22 12 16 0 15 13z" opacity=".7"/></g>
+<path d="M0 345q120-60 260-25t240-30v110H0z" fill="#4f9d58"/><path d="M0 372q150-45 290-10t210-18v56H0z" fill="#2f7a45"/></svg>
+<div class="pole"></div><div id="fly" role="img" aria-label="The flag to identify"></div><div id="sign" hidden></div>
+<svg id="bunt" viewBox="0 0 500 400" preserveAspectRatio="xMidYMin meet" style="height:auto;bottom:auto" role="img"></svg></div>
+<div id="result" class="card" hidden aria-live="polite"></div>
+<p id="hints" hidden class="card"></p><ol id="log" aria-live="polite"></ol>
+</div>
+<style>
+#ask{display:grid;gap:12px}#ask h2{font-size:clamp(22px,2.6vw,30px)}
+.find{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#list{position:absolute;z-index:5;top:50px;left:0;right:0;margin:0;padding:6px;list-style:none;background:var(--card);border-radius:12px;box-shadow:0 10px 30px #0006;max-height:270px;overflow:auto}
+#list li{padding:10px 12px;border-radius:8px;cursor:pointer}#list li[aria-selected=true]{background:var(--ink);color:var(--card)}
+#mapbox{position:relative;border-radius:16px;overflow:hidden;background:var(--sea);aspect-ratio:1000/520}
+@media(max-width:560px){#mapbox{aspect-ratio:4/3}#go{grid-column:1/-1}.find{grid-template-columns:minmax(0,1fr)}}
+#map{display:block;width:100%;height:100%;cursor:pointer;user-select:none;-webkit-user-select:none}
+#map path,#map circle{fill:var(--land);stroke:var(--line);stroke-width:.8;vector-effect:non-scaling-stroke}#map .o{fill:var(--other);pointer-events:none}
+#map [data-id]:hover{fill:light-dark(#ffe08a,#86a9c2)}#map .sel{fill:#fff!important;stroke:#111;stroke-width:2.5}
+#map .h0{fill:var(--h0)}#map .h1{fill:var(--h1)}#map .h2{fill:var(--h2)}#map .h3{fill:var(--h3)}#map .h4{fill:var(--h4)}#map .ans{fill:#19a35a;stroke:#fff;stroke-width:2}
+.zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:20px}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#log li{display:grid;grid-template-columns:52px minmax(0,1fr) auto 40px;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:10px 14px}
+#log img{width:52px;display:block;box-shadow:0 0 0 1px #0003}#log b{display:block;line-height:1.25}#log .d{text-align:right;font-weight:600}
+#log .arr{width:36px;height:36px;border-radius:50%;display:grid;place-items:center}#log .arr svg{width:22px}
+</style>
+<div><div id="ask"><div><h2 id="q"></h2><p id="sub" class="small" style="color:var(--ink)"></p></div>
+<div class="row" id="regrow"><label for="reg">Region</label><select id="reg" style="width:auto"></select><span id="learned" class="small" style="color:var(--ink)"></span></div>
+<div class="find" id="find"><input id="s" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" aria-label="Country" placeholder="Type a country, or tap the map"><ul id="list" role="listbox" hidden></ul><button class="go" id="go" disabled>Guess</button></div></div>
+<div id="mapbox"><svg id="map" role="img" aria-label="World map. Tap a country to choose it."></svg><div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div></div>
+<div class="row" id="acts"><button id="hint">Hint</button><button id="give">Give up</button><button id="unit" style="margin-left:auto"></button></div>
+</div>
+</main>
+<style>
+#drill{padding-bottom:40px}#dbox{max-width:820px;margin:auto;display:grid;gap:18px;padding:clamp(18px,3vw,32px)}
+.bar{display:flex;gap:5px}.bar i{flex:1;height:9px;border-radius:5px;background:var(--well)}.bar .y{background:var(--ok)}.bar .n{background:var(--red)}.bar .c{background:var(--soft)}
+.big{display:block;height:clamp(140px,30vw,230px);margin:auto;box-shadow:0 0 0 1px #0003,0 8px 20px #0003}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.opts button{background:var(--well);min-height:60px;border:3px solid transparent;color:var(--ink);overflow-wrap:anywhere}.opts button:disabled{opacity:1}
+.opts img{display:block;width:100%;max-width:210px;margin:6px auto;box-shadow:0 0 0 1px #0003}.opts .y{border-color:var(--ok)}.opts .n{border-color:var(--red)}
+.info{display:grid;gap:12px}.info .top{display:flex;gap:16px;align-items:center}.info .top img{width:132px;box-shadow:0 0 0 1px #0003}.info h3{font-size:24px}
+.lk{background:var(--well);border-radius:12px;padding:12px;font-size:15px}.lk div{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px}.lk span{display:flex;gap:6px;align-items:center;font-size:14px}.lk img{width:40px;box-shadow:0 0 0 1px #0003}
+</style>
+<section id="drill" class="wrap" hidden><div class="card" id="dbox"></div></section>
+<style>
+#atlas{background:var(--sky2);padding-block:40px}#atlas .wrap{display:grid;gap:16px}
+#af{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px}@media(max-width:560px){#af{grid-template-columns:repeat(2,minmax(0,1fr))}#af input{grid-column:1/-1}}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+#grid button{padding:10px;text-align:left;font-size:14px;line-height:1.3;display:flex;flex-direction:column;gap:6px;font-weight:400}#grid img{width:100%;aspect-ratio:4/3;box-shadow:0 0 0 1px #0003}#grid b{display:block}
+#grid em{font-style:normal;font-size:13px;font-weight:600;margin-top:auto}#grid .l em{color:var(--ok)}#grid .m em{color:var(--red)}
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width:min(520px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:#0a1a2bb0}
+footer{background:var(--ink);color:var(--card);padding-block:24px;font-size:14px}
+</style>
+<section id="atlas"><div class="wrap"><div><h2>Study all 197 countries</h2><p id="ast"></p><p id="sync" class="small" role="status">Progress is saved in this browser.</p></div>
+<div id="af"><input id="as" aria-label="Search the atlas" placeholder="Search country or capital"><select id="ar" aria-label="Region"></select><select id="ak" aria-label="Progress"><option value="">All</option><option value="l">Learned</option><option value="m">Missed</option><option value="n">Not learned yet</option></select></div>
+<div id="grid"></div></div></section>
+<footer><div class="wrap">Covers the 193 UN members plus Kosovo, Palestine, Taiwan and Vatican City. Every flag is drawn at 4:3 so its shape gives nothing away. Distances run between country centers. Flags from flag-icons, country data from world-countries, map from Natural Earth, which draws borders as they are controlled on the ground. Checked December 2026.</div></footer>
+<dialog id="dlg" aria-label="Flag details"><div id="dc"></div><button id="dx" style="background:var(--well);margin-top:14px">Close</button></dialog>
+<script>
+{const $=i=>document.getElementById(i),KEY='halyard1',N=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]/g,'');
+let S={deck:'flags',mode:'daily',unit:'mi',reg:'World',daily:{},prac:{},hist:{flags:{},caps:{}},box:{flags:{},caps:{}},at:{flags:{},caps:{}},uid:null,recent:[],drill:null},C,by,L,M,U={},sel=null,V={x:0,y:0,w:1000},armed=0,opt=-1,shown='';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}Sync.touch()};
+const day=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const num=(d=day())=>{const[a,b,c]=d.split('-');return Math.round((Date.UTC(a,b-1,c)-Date.UTC(2026,11,18))/864e5)};
+const same=c=>{const a=N(c.cap).replace(/ /g,''),b=N(c.n).replace(/ /g,'');return a.includes(b)||b.includes(a)};
+const deckOf=(d=S.deck)=>d=='caps'?C.filter(c=>!same(c)):C;
+const regs=['World','Africa','Americas','Asia','Europe','Oceania'],inR=(c,r)=>r=='World'||c.r==r;
+const rnd=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shuf=(a,r=Math.random)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const dailyId=()=>{const p=shuf(deckOf().map(c=>c.id),rnd(S.deck=='flags'?4711:1907)),n=num();return p[(n%p.length+p.length)%p.length]};
+const R=Math.PI/180;
+const dist=(a,b)=>{const[p,l]=a.ll,[q,m]=b.ll,h=Math.sin((q-p)*R/2)**2+Math.cos(p*R)*Math.cos(q*R)*Math.sin((m-l)*R/2)**2;return 2*3958.8*Math.asin(Math.sqrt(h))};
+const bear=(a,b)=>{let d=(b.ll[1]-a.ll[1]+540)%360-180;const m=x=>Math.log(Math.tan(Math.PI/4+x*R/2));return(Math.atan2(d*R,m(b.ll[0])-m(a.ll[0]))/R+360)%360};
+const dir=b=>['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round(b/45)%8];
+const heat=(g,t)=>{const d=dist(g,t);return g.b.includes(t.id)||d<250?4:d<1000?3:d<2500?2:d<5000?1:0},word=['Cold','Cool','Warm','Hot','Very close'];
+const fmt=m=>{const v=S.unit=='mi'?m:m*1.60934;return Math.round(v).toLocaleString('en-US')+' '+S.unit};
+const img=(id,alt='')=>`<img src="${U[id]}" alt="${alt}">`;
+const box=id=>S.box[S.deck][id],mark=(id,ok)=>{const b=S.box[S.deck];S.at[S.deck][id]=Date.now();b[id]=ok?Math.min(2,(b[id]||0)+1):0;S.recent=[id,...S.recent.filter(x=>x!=id)].slice(0,5)};
+function pick(pool){const p=pool.filter(c=>!S.recent.includes(c.id)),u=p.length?p:pool,g=f=>u.filter(f),miss=g(c=>box(c.id)===0),rest=g(c=>box(c.id)==null||box(c.id)==1),from=miss.length&&Math.random()<.45?miss:rest.length?rest:miss.length?miss:u;return from[Math.random()*from.length|0]}
+const looks=id=>L.filter(l=>l.i.includes(id)).slice(0,2);
+function info(c,head=''){const fl=looks(c.id);return`<div class="info">${head}<div class="top">${img(c.id,'Flag of '+c.n)}<div><h3>${c.n}</h3><p>Capital: <b>${c.cap}</b></p><p class="small">${c.s}</p></div></div><p>${S.deck=='caps'&&c.k?c.k:c.f}</p>${S.deck=='caps'?(c.k?`<p class="small">The flag: ${c.f}</p>`:''):(c.k?`<p class="small">The capital: ${c.k}</p>`:'')}${fl.map(l=>`<div class="lk"><b>Easily confused.</b> ${l.t}<div>${l.i.map(i=>`<span>${img(i)}${by[i].n}</span>`).join('')}</div></div>`).join('')}</div>`}
+const cur=()=>{if(S.mode=='daily'){const d=day();let r=S.daily[S.deck];if(!r||r.date!=d)r=S.daily[S.deck]={date:d,t:dailyId(),g:[],h:0,done:0};return r}
+ let r=S.prac[S.deck];if(!r||!by[r.t])r=S.prac[S.deck]={t:pick(deckOf().filter(c=>inR(c,S.reg))).id,g:[],h:0,done:0};return r};
+const streak=()=>{const h=S.hist[S.deck];let d=new Date,n=0;const k=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');if(!h[k(d)])d.setDate(d.getDate()-1);while(h[k(d)]>0){n++;d.setDate(d.getDate()-1)}return n};
+/* sync: progress follows the player. To host this elsewhere, replace only connect(), which hands back {id,watch,write}. */
+async function connect(){const c=window.claude;if(!c?.use)return null;const[db,user]=await Promise.all([c.use('db'),c.use('user')]);const id=await user?.id();if(!db||!id)return null;const doc=db.doc('data/users/'+id+'/halyard');
+ return{id,watch:(ok,bad)=>doc.onSnapshot(s=>{if(!s.metadata?.fromCache)ok(s.exists?s.data():null)},bad),write:d=>doc.set(d)}}
+const Sync=(()=>{let store=null,remote=null,ready=false,busy=false,timer=0;
+ const D=['flags','caps'],canon=v=>v&&typeof v=='object'?Array.isArray(v)?'['+v.map(canon)+']':'{'+Object.keys(v).sort().map(k=>k+':'+canon(v[k]))+'}':JSON.stringify(v);
+ const part=o=>{const p={hist:{},box:{},at:{},daily:{}};for(const d of D){for(const k of['hist','box','at'])p[k][d]={...o?.[k]?.[d]};if(o?.daily?.[d])p.daily[d]=o.daily[d]}return JSON.parse(JSON.stringify(p))};
+ const better=(a,b)=>!a?b:!b?a:a.date!=b.date?(a.date>b.date?a:b):!a.done!=!b.done?(a.done?a:b):a.g.length!=b.g.length?(a.g.length>b.g.length?a:b):canon(a)>canon(b)?a:b;
+ const merge=(x,y)=>{const a=part(x),b=part(y);for(const d of D){for(const k in b.hist[d])a.hist[d][k]=Math.max(a.hist[d][k]??-9,b.hist[d][k]);
+  for(const k in b.box[d]){const p=a.at[d][k]||0,q=b.at[d][k]||0;if(!(k in a.box[d])||q>p){a.box[d][k]=b.box[d][k];if(q)a.at[d][k]=q}else if(p==q)a.box[d][k]=Math.max(a.box[d][k],b.box[d][k])}
+  const w=better(a.daily[d],b.daily[d]);if(w)a.daily[d]=w}return a};
+ const say=t=>{$('sync').textContent=t},later=ms=>{clearTimeout(timer);timer=setTimeout(push,ms)};
+ async function push(){clearTimeout(timer);timer=0;if(!ready||busy)return;const out=part(S);if(remote&&canon(out)==canon(remote))return;busy=true;
+  try{await store.write(out);remote=out;say('Progress is saved to your account and follows you between devices.')}catch{say('Progress is saved in this browser. Syncing will try again shortly.');busy=false;return later(15000)}busy=false;if(canon(part(S))!=canon(remote))later(300)}
+ function arrive(d){remote=d&&part(d);ready=true;const before=canon(part(S)),m=merge(S,d);if(canon(m)!=before){Object.assign(S,m);if(S.mode=='daily'&&cur().done){sel=null;$('s').value=''}render()}say('Progress is saved to your account and follows you between devices.');if(!remote||canon(m)!=canon(remote))later(300)}
+ return{touch(){if(ready&&!timer&&!busy)later(1200)},async start(){try{store=await connect()}catch{}if(!store)return;if(S.uid&&S.uid!=store.id){Object.assign(S,part(null));S.prac={};S.drill=null;render()}S.uid=store.id;
+  store.watch(arrive,()=>{ready=false;say('Progress is saved in this browser. Reload the page to sync.')});addEventListener('visibilitychange',()=>{if(document.hidden&&timer)push()})}}})();
+/* map */
+function view(x,y,w){const b=$('mapbox'),a=b.clientHeight/b.clientWidth||.52;w=Math.min(1000,Math.max(45,w));const h=w*a;x=Math.min(1000-w,Math.max(0,x));y=h>M.h?(M.h-h)/2:Math.min(M.h-h,Math.max(0,y));V={x,y,w};const m=$('map');m.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);m.style.touchAction=w>990?'pan-y':'none';const u=w/(b.clientWidth||700);m.querySelectorAll('circle').forEach(c=>c.setAttribute('r',u*(w>500?3.6:6)))}
+const focus=(id,w=260)=>{const[x,y]=M.xy[id],a=$('mapbox').clientHeight/$('mapbox').clientWidth;view(x-w/2,y-w*a/2,w)};
+const zoom=(k,cx=V.x+V.w/2,cy=null)=>{const a=$('mapbox').clientHeight/$('mapbox').clientWidth;if(cy==null)cy=V.y+V.w*a/2;const w=Math.min(1000,Math.max(45,V.w*k)),q=w/V.w;view(cx-(cx-V.x)*q,cy-(cy-V.y)*q,w)};
+const regView=r=>({World:[0,0,1000],Africa:[385,130,330],Americas:[60,20,480],Asia:[570,50,390],Europe:[415,20,200],Oceania:[790,210,210]})[r];
+function paint(){const r=cur(),cl={};r.g.forEach(g=>cl[g]='h'+heat(by[g],by[r.t]));if(r.done)cl[r.t]='ans';if(sel)cl[sel]=(cl[sel]||'')+' sel';$('map').querySelectorAll('[data-id]').forEach(e=>e.setAttribute('class',cl[e.dataset.id]||''))}
+function choose(id){sel=id;$('s').value=id?by[id].n:'';shut();$('go').disabled=!id;paint()}
+const shut=()=>{$('list').hidden=true;opt=-1;$('s').setAttribute('aria-expanded','false');$('s').removeAttribute('aria-activedescendant')};
+function suggest(){const q=N($('s').value.trim()),r=cur();sel=null;$('go').disabled=true;paint();if(!q)return shut();
+ const m=C.filter(c=>!r.g.includes(c.id)).map(c=>{const n=N(c.n),a=N(c.a);return[c,n.startsWith(q)?0:(' '+n).includes(' '+q)?1:(' '+a).includes(' '+q)?2:n.includes(q)?3:9]}).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||a[0].n.localeCompare(b[0].n)).slice(0,8);
+ opt=m.length?0:-1;$('list').innerHTML=m.map(([c],i)=>`<li role="option" id="o${i}" data-id="${c.id}" aria-selected="${!i}">${c.n}</li>`).join('')||'<li>No country by that name</li>';$('list').hidden=false;$('s').setAttribute('aria-expanded','true');if(m.length)$('s').setAttribute('aria-activedescendant','o0')}
+/* guess game */
+function guess(){const r=cur();if(!sel||r.done)return;if(r.g.includes(sel))return choose(null);r.g.push(sel);if(sel==r.t)end(r,1);else if(r.g.length>5)end(r,0);sel=null;$('s').value='';render();if(r.done)focus(r.t)}
+function end(r,w){r.done=w?1:2;if(S.mode=='daily')S.hist[S.deck][r.date]=w?r.g.length:-1;mark(r.t,w&&r.g.length<4&&!r.h)}
+function stage(r){const t=by[r.t],k=S.deck+r.t+S.mode;$('fly').hidden=S.deck=='caps';$('sign').hidden=S.deck!='caps';
+ if(S.deck=='caps')$('sign').innerHTML=`${t.cap}<small>Capital city</small>`;
+ else{const f=$('fly'),w=f.clientWidth,n=24;if(shown!=k||f._w!=w){f.style.setProperty('--w',w);f.innerHTML=Array.from({length:n},(_,i)=>`<i style="--a:${(i/n*5).toFixed(2)};animation-delay:${(i*.085-3).toFixed(2)}s;background-image:linear-gradient(#0000 0 0),url('${U[r.t]}');background-position:${-i*w/n}px 0"></i>`).join('');f._w=w;if(shown!=k){f.classList.remove('up');void f.offsetWidth;f.classList.add('up')}}}
+ shown=k;const P=i=>[45+i*70,18+Math.sin((i+.5)/6*Math.PI)*16];let s='<path d="M0 8Q250 62 500 8" fill="none" stroke="#fff" stroke-width="3"/>';
+ for(let i=0;i<6;i++){const x=30+i*76,q=a=>8+108*(a/500)*(1-a/500),c=r.g[i]==null?'#ffffff99':r.g[i]==r.t?'#19a35a':`var(--h${heat(by[r.g[i]],t)})`;s+=`<path d="M${x} ${q(x)}L${x+60} ${q(x+60)}L${x+30} ${q(x+30)+44}z" fill="${c}" stroke="#fff" stroke-width="2"/>`}
+ $('bunt').innerHTML=s;$('bunt').setAttribute('aria-label',`${r.g.length} of 6 guesses used`)}
+function render(){save();for(const g of['deck','mode'])$(g).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==S[g]));
+ const dr=S.mode=='drill';$('play').hidden=dr;$('drill').hidden=!dr;atlas();if(dr)return drill();
+ const r=cur(),t=by[r.t],left=6-r.g.length,cap=S.deck=='caps';save();armed=0;
+ $('q').textContent=r.done?(r.done==1?(r.g.length==1?'First try!':`Got it in ${r.g.length}`):'Now you know this one'):cap?`Which country's capital is ${t.cap}?`:'Whose flag is this?';
+ const st=streak();$('sub').textContent=S.mode=='daily'?`Daily puzzle ${num()+1}. `+(r.done?'A new one arrives at midnight.':`${left} ${left==1?'guess':'guesses'} left.`)+(st?` Streak: ${st} ${st==1?'day':'days'}.`:''):r.done?'':`${left} ${left==1?'guess':'guesses'} left. Each miss tells you how far and which way.`;
+ $('regrow').hidden=S.mode=='daily';$('reg').value=S.reg;const p=deckOf().filter(c=>inR(c,S.reg));$('learned').textContent=`${p.filter(c=>box(c.id)==2).length} of ${p.length} learned`;
+ stage(r);$('find').hidden=$('acts').hidden=!!r.done;$('go').disabled=!sel;$('give').textContent='Give up';$('hint').disabled=r.h>1;$('hint').textContent=r.h?'Second hint':'Hint';$('unit').textContent=S.unit=='mi'?'Use kilometers':'Use miles';$('unit').style.visibility='visible';
+ $('hints').hidden=!r.h||!!r.done;$('hints').innerHTML=`It is in ${t.s}.`+(r.h>1?(cap?` It flies this flag: <img src="${U[r.t]}" alt="its flag" style="height:34px;vertical-align:middle;box-shadow:0 0 0 1px #0003">`:` The name starts with ${t.n[0]}.`):'');
+ $('log').innerHTML=[...r.g].reverse().map(g=>{const c=by[g],h=heat(c,t),ok=g==r.t,b=bear(c,t);return`<li>${img(g)}<div><b>${c.n}</b><span class="small">${cap?c.cap:''}${cap&&!ok?'. ':''}${ok?'':c.b.includes(t.id)?'Shares a border':word[h]}</span></div><div class="d">${ok?'Correct':fmt(dist(c,t))+`<br><span class="small">${dir(b)}</span>`}</div><div class="arr" style="background:${ok?'var(--ok)':`var(--h${h})`};color:${h==2||h==3?'#111':'#fff'}"><svg viewBox="0 0 24 24" fill="none" stroke="${ok?'#fff':'currentColor'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${ok?'':` style="transform:rotate(${b}deg)"`}><path d="${ok?'M5 13l5 5 9-12':'M12 20V4M5 11l7-7 7 7'}"/></svg></div></li>`}).join('');
+ $('result').hidden=!r.done;if(r.done)$('result').innerHTML=info(t)+`<div class="row" style="margin-top:16px">${S.mode=='daily'?'<button class="go" data-a="prac">Keep practicing</button><button data-a="share" style="background:var(--well)">Copy result</button>':`<button class="go" data-a="next">Next ${cap?'capital':'flag'}</button>`}</div>`;
+ paint()}
+function next(){delete S.prac[S.deck];sel=null;$('s').value='';render();view(...regView(S.reg));top()}
+function top(){const m=S.mode=='drill'?$('drill'):$('play');if(m.getBoundingClientRect().top<0)m.scrollIntoView({block:'start'})}
+/* drill */
+function newDrill(){const pool=deckOf().filter(c=>inR(c,S.reg)),q=[];while(q.length<10){const c=pick(pool.filter(c=>!q.some(x=>x.t==c.id)));const lk=shuf(S.deck=='flags'?looks(c.id).flatMap(l=>l.i):[]),ds=deckOf(),o=[...new Set([...lk.slice(0,2),...shuf(ds.filter(x=>x.s==c.s)).map(x=>x.id),...shuf(ds.filter(x=>x.r==c.r)).map(x=>x.id),...shuf(ds).map(x=>x.id)])].filter(i=>i!=c.id&&!twin(i,c.id)).slice(0,3);q.push({t:c.id,o:shuf([c.id,...o]),k:q.length%2,a:null})}S.drill={deck:S.deck,reg:S.reg,q,i:0}}
+const twin=(a,b)=>[a,b].sort().join()=='RO,TD'||[a,b].sort().join()=='ID,MC';
+function drill(){const b=$('dbox');if(!S.drill||S.drill.deck!=S.deck)newDrill();save();const D=S.drill,cap=S.deck=='caps',bar=`<div class="row" style="justify-content:space-between"><label>Region <select id="dr" style="width:auto">${regs.map(r=>`<option${r==D.reg?' selected':''}>${r}</option>`).join('')}</select></label><span>${D.q.filter(q=>q.a==q.t).length} right</span></div><div class="bar" aria-hidden="true">${D.q.map((q,i)=>`<i class="${q.a?q.a==q.t?'y':'n':i==D.i?'c':''}"></i>`).join('')}</div>`;
+ if(D.i>9){const m=D.q.filter(q=>q.a!=q.t);b.innerHTML=bar+`<h2>${10-m.length} out of 10</h2>${m.length?`<p>These will come back more often until you get them right twice in a row:</p>`+m.map(q=>info(by[q.t])).join('<hr style="width:100%;border:0;border-top:2px solid var(--well)">'):'<p>A clean round. Try a different region, or the daily puzzle.</p>'}<div><button class="go" id="dn">New round</button></div>`}
+ else{const q=D.q[D.i],t=by[q.t],pic=!cap&&q.k;b.innerHTML=bar+`<h2>${cap?(q.k?`${t.cap} is the capital of…`:`What is the capital of ${t.n}?`):q.k?`Which one is the flag of ${t.n}?`:'Whose flag is this?'}</h2>${!cap&&!q.k?`<img class="big" src="${U[q.t]}" alt="Flag to identify">`:''}<div class="opts">${q.o.map((o,i)=>`<button data-o="${o}"${q.a?' disabled':''} class="${q.a?o==q.t?'y':o==q.a?'n':'':''}"${pic?` aria-label="Flag ${i+1}${q.a?', '+by[o].n:''}"`:''}>${pic?img(o)+(q.a?by[o].n:''):cap&&!q.k?by[o].cap:by[o].n}</button>`).join('')}</div>${q.a?`<div aria-live="polite">${info(t,`<h3 style="color:var(${q.a==q.t?'--ok':'--red'})">${q.a==q.t?'Right':`Not quite. You picked ${by[q.a].n}.`}</h3>`)}</div><div><button class="go" id="dn">${D.i<9?'Next question':'See results'}</button></div>`:''}`}
+ $('dr').onchange=e=>{S.reg=e.target.value;newDrill();delete S.prac[S.deck];render()};const n=$('dn');if(n){n.onclick=()=>{D.i>9?S.drill=null:D.i++;render();top()};n.focus({preventScroll:true})}}
+$('dbox').addEventListener('click',e=>{const o=e.target.closest('[data-o]');if(!o||o.disabled)return;const q=S.drill.q[S.drill.i];q.a=o.dataset.o;mark(q.t,q.a==q.t);render()});
+/* atlas */
+let gk='';function atlas(){const q=N($('as').value.trim()),r=$('ar').value||'World',k=$('ak').value,d=new Set(deckOf().map(c=>c.id)),n=[...d].filter(i=>box(i)==2).length;
+ $('ast').textContent=`${n} of ${d.size} ${S.deck=='caps'?'capitals':'flags'} learned. One counts as learned when you get it right twice in a row.`+(S.deck=='caps'?` The ${197-d.size} capitals that nearly repeat their country's name are not quizzed.`:'');
+ const a=C.filter(c=>inR(c,r)&&(!q||N(c.n+' '+c.a+' '+c.cap).includes(q))&&(!k||(k=='l'?box(c.id)==2:k=='m'?box(c.id)===0:box(c.id)!=2)));
+ const h=a.map(c=>{const b=box(c.id);return`<button data-id="${c.id}" class="${b==2?'l':b===0?'m':''}"><img loading="lazy" src="${U[c.id]}" alt=""><span><b>${c.n}</b>${c.cap}</span><em>${b==2?'Learned':b===0?'Missed':b==1?'Once right':''}</em></button>`}).join('')||'<p>Nothing matches.</p>';if(h!=gk)$('grid').innerHTML=gk=h}
+async function boot(hot){try{const[d,f]=await Promise.all(['data.json','flags.json'].map(u=>fetch(u).then(r=>r.json())));C=d.countries;L=d.look;M=d.map;by=Object.fromEntries(C.map(c=>[c.id,c]));for(const k in f)U[k]=URL.createObjectURL(new Blob([f[k]],{type:'image/svg+xml'}))}catch(e){$('q').textContent='The flags did not load. Reload the page to try again.';return}
+ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}if(hot?.deck)Object.assign(S,hot);
+ $('reg').innerHTML=$('ar').innerHTML=regs.map(r=>`<option>${r}</option>`).join('');
+ $('map').innerHTML=`<path class="o" d="${M.o}"/>`+Object.entries(M.p).map(([i,p])=>`<path data-id="${i}" d="${p}"/>`).join('')+M.dot.map(i=>`<circle data-id="${i}" cx="${M.xy[i][0]}" cy="${M.xy[i][1]}" r="3"/>`).join('');
+ render();view(...(S.mode=='daily'?[0,0,1000]:regView(S.reg)));
+ for(const g of['deck','mode'])$(g).onclick=e=>{const v=e.target.dataset.v;if(!v||S[g]==v)return;S[g]=v;sel=null;$('s').value='';render();view(...(S.mode=='prac'?regView(S.reg):[0,0,1000]))};
+ $('reg').onchange=e=>{S.reg=e.target.value;next()};
+ $('s').oninput=suggest;$('s').onfocus=e=>e.target.select();$('s').onblur=()=>setTimeout(shut,150);
+ $('s').onkeydown=e=>{const o=[...$('list').querySelectorAll('[data-id]')],open=!$('list').hidden;if(/^Arrow(Up|Down)$/.test(e.key)&&open&&o.length){e.preventDefault();opt=(opt+(e.key=='ArrowDown'?1:-1)+o.length)%o.length;o.forEach((x,i)=>x.setAttribute('aria-selected',i==opt));o[opt].scrollIntoView({block:'nearest'});$('s').setAttribute('aria-activedescendant','o'+opt)}else if(e.key=='Enter'){e.preventDefault();open&&o[opt]?choose(o[opt].dataset.id):guess()}else if(e.key=='Escape')shut()};
+ $('list').onpointerdown=e=>e.preventDefault();$('list').onclick=e=>{const l=e.target.closest('[data-id]');if(l)choose(l.dataset.id)};
+ $('go').onclick=guess;$('hint').onclick=()=>{cur().h++;render()};$('give').onclick=()=>{if(!armed){armed=1;$('give').textContent='Tap again to give up';return}const r=cur();end(r,0);sel=null;render();focus(r.t)};$('unit').onclick=()=>{S.unit=S.unit=='mi'?'km':'mi';render()};
+ $('result').onclick=async e=>{const a=e.target.dataset.a;if(a=='next')next();if(a=='prac'){S.mode='prac';next()}if(a=='share'){const r=cur(),s=`Halyard ${S.deck=='caps'?'capitals':'flags'} ${num()+1}: ${r.done==1?r.g.length:'X'}/6${r.h?` (${r.h} hint${r.h>1?'s':''})`:''}\n`+r.g.map(g=>g==r.t?'🟩':['🟦','🟦','🟨','🟧','🟥'][heat(by[g],by[r.t])]).join('');try{await navigator.clipboard.writeText(s);e.target.textContent='Copied'}catch{e.target.textContent=s}}};
+ $('zi').onclick=()=>zoom(.55);$('zo').onclick=()=>zoom(1.8);
+ const m=$('map'),pt=new Map;let mv=0,d0=0;const at=e=>{const b=m.getBoundingClientRect();return[V.x+(e.clientX-b.left)*V.w/b.width,V.y+(e.clientY-b.top)*V.w/b.width]};
+ m.onpointerdown=e=>{if(!pt.size)mv=0;pt.set(e.pointerId,[e.clientX,e.clientY]);d0=0};
+ addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p)return;const u=V.w/m.clientWidth,dx=e.clientX-p[0],dy=e.clientY-p[1];mv+=Math.abs(dx)+Math.abs(dy);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size==1){if(mv>6)view(V.x-dx*u,V.y-dy*u,V.w)}else{const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d0)zoom(d0/d,...at({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2}));d0=d;mv=99}});
+ for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{pt.delete(e.pointerId);d0=0});
+ m.onclick=e=>{if(mv>6||cur().done)return;const[x,y]=at(e),u=V.w/m.clientWidth;let id=e.target.dataset.id,n=e.pointerType=='touch'?20:11,best=null;for(const i of M.dot){const d=Math.hypot(M.xy[i][0]-x,M.xy[i][1]-y)/u;if(d<n){n=d;best=i}}id=best||id;if(id&&!cur().g.includes(id))choose(id)};
+ m.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom(e.deltaY>0?1.2:.83,...at(e))},{passive:false});
+ $('as').oninput=$('ar').onchange=$('ak').onchange=atlas;$('grid').onclick=e=>{const b=e.target.closest('[data-id]');if(b){$('dc').innerHTML=info(by[b.dataset.id]);$('dlg').showModal()}};$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target==$('dlg'))$('dlg').close()};
+ const ro=new ResizeObserver(()=>{if(S.mode!='drill'){view(V.x,V.y,V.w);stage(cur())}});ro.observe($('mapbox'));
+ addEventListener('visibilitychange',()=>{const r=S.daily[S.deck];if(!document.hidden&&S.mode=='daily'&&r?.date!=day())render()});
+ addEventListener('keydown',e=>{if(S.mode=='drill'&&/^[1-4]$/.test(e.key)&&!/INPUT|SELECT/.test(e.target.tagName))$('dbox').querySelectorAll('[data-o]')[e.key-1]?.click()});
+ window.claude?.hot?.snapshot?.(()=>S);Sync.start();install()}
+/* install: only on its own site, never inside the Claude page's frame */
+function install(){let framed=true;try{framed=window.top!==window}catch{}const solo=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(framed||solo||!('serviceWorker'in navigator))return;
+ navigator.serviceWorker.register('sw.js').catch(()=>{});const b=$('inst');let ev=null;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});addEventListener('appinstalled',()=>{b.hidden=true;ev=null});
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);if(ios)b.hidden=false;
+ b.onclick=async()=>{if(ev){ev.prompt();const c=await ev.userChoice;if(c.outcome=='accepted')b.hidden=true;ev=null;return}
+  $('dc').innerHTML='<div class="info"><h3>Add Halyard to your home screen</h3><p>1. Tap the Share button in Safari (the square with an arrow pointing up).</p><p>2. Scroll down and tap <b>Add to Home Screen</b>.</p><p>3. Tap <b>Add</b>. Halyard then opens like an app and works offline.</p></div>';$('dlg').showModal()}}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data)}
+</script></body></html>
